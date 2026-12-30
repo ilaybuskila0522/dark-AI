@@ -1,0 +1,6 @@
+{
+  "name": "מחשבה — מרחב AI נקי",
+  "description": "אתר נקי וממוקד לעבודה עם בינה מלאכותית בעברית: שיחה חיה, עריכת טקסט, סיכום וניתוח, ועזרה בקוד.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
