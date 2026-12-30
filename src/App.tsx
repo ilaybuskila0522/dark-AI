@@ -20,8 +20,8 @@ import {
 import {
   DAILY_LIMIT_SECONDS,
   DAILY_REQUEST_LIMIT,
-  POPUP_INTERVAL_SECONDS,
   USAGE_UPDATED_EVENT,
+  formatTimeUntilMidnight,
   getTodayKey,
   loadDailyRequestsUsed,
   loadDailyUsageSeconds,
@@ -29,7 +29,6 @@ import {
 } from "./lib/usage.ts";
 import { ChatWorkspace } from "./components/ChatWorkspace.tsx";
 import { HistorySidebar } from "./components/HistorySidebar.tsx";
-import { PlansModal } from "./components/PlansView.tsx";
 import { LegalFooter } from "./components/LegalFooter.tsx";
 
 function createId(): string {
@@ -49,7 +48,6 @@ export default function App() {
   const [deepThinking, setDeepThinking] = useState(false);
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
-  const [showPricingPopup, setShowPricingPopup] = useState(true);
   const [secondsUsedToday, setSecondsUsedToday] = useState<number>(() =>
     loadDailyUsageSeconds(),
   );
@@ -60,7 +58,6 @@ export default function App() {
 
   const abortRef = useRef<AbortController | null>(null);
   const secondsUsedRef = useRef(secondsUsedToday);
-  const secondsSincePopupRef = useRef(0);
   const dateKeyRef = useRef(getTodayKey());
 
   const remainingSeconds = Math.max(0, DAILY_LIMIT_SECONDS - secondsUsedToday);
@@ -85,7 +82,7 @@ export default function App() {
     };
   }, []);
 
-  // Daily 1-hour active usage tracker + 10-minute pricing popup reminder
+  // Daily 1-hour active usage tracker
   useEffect(() => {
     const persist = () => saveDailyUsageSeconds(secondsUsedRef.current);
 
@@ -96,7 +93,6 @@ export default function App() {
       if (currentDateKey !== dateKeyRef.current) {
         dateKeyRef.current = currentDateKey;
         secondsUsedRef.current = 0;
-        secondsSincePopupRef.current = 0;
         setSecondsUsedToday(0);
         setRequestsUsedToday(0);
         saveDailyUsageSeconds(0);
@@ -104,7 +100,6 @@ export default function App() {
       }
 
       if (secondsUsedRef.current >= DAILY_LIMIT_SECONDS) {
-        setShowPricingPopup(true);
         return;
       }
 
@@ -118,14 +113,6 @@ export default function App() {
 
       if (nextUsed >= DAILY_LIMIT_SECONDS) {
         handleStopStreaming();
-        setShowPricingPopup(true);
-        return;
-      }
-
-      secondsSincePopupRef.current += 1;
-      if (secondsSincePopupRef.current >= POPUP_INTERVAL_SECONDS) {
-        secondsSincePopupRef.current = 0;
-        setShowPricingPopup(true);
       }
     }, 1000);
 
@@ -241,11 +228,7 @@ export default function App() {
   };
 
   const handleSendMessage = (text: string, attachment?: ImageAttachmentData | null) => {
-    if (limitReached) {
-      setShowPricingPopup(true);
-      return;
-    }
-    if (remainingRequests <= 0) return;
+    if (limitReached || remainingRequests <= 0) return;
     if ((!text.trim() && !attachment) || isStreaming) return;
 
     const userMsg: ChatMessage = {
@@ -463,16 +446,30 @@ export default function App() {
         </main>
       </div>
 
-      {(showPricingPopup || limitReached) && (
-        <PlansModal
-          remainingSeconds={remainingSeconds}
-          limitReached={limitReached}
-          onClose={() => {
-            if (limitReached) return;
-            secondsSincePopupRef.current = 0;
-            setShowPricingPopup(false);
-          }}
-        />
+      {limitReached && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="מגבלת שימוש יומית"
+        >
+          <div className="animate-fade-in absolute inset-0 bg-black/65 backdrop-blur-sm" />
+          <div className="animate-zoom-modal relative w-full max-w-md rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#050505] p-7 text-center shadow-2xl space-y-3">
+            <div className="font-display text-sm font-bold tracking-[0.14em] text-neutral-400">
+              DRAK
+            </div>
+            <h2 className="text-xl font-bold text-black dark:text-white">
+              הגעת למגבלה היומית
+            </h2>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+              ניצלת את השעה היומית להיום. תוכל לחזור ולהמשיך בעוד{" "}
+              <span className="font-semibold text-black dark:text-white">
+                {formatTimeUntilMidnight()}
+              </span>
+              .
+            </p>
+          </div>
+        </div>
       )}
     </div>
   );

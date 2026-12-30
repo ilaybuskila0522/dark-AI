@@ -2,7 +2,6 @@ const USAGE_STORAGE_KEY = "drak_daily_usage_v1";
 export const USAGE_UPDATED_EVENT = "drak-usage-updated";
 
 export const DAILY_LIMIT_SECONDS = 60 * 60; // 1 hour (3600 seconds)
-export const POPUP_INTERVAL_SECONDS = 10 * 60; // 10 minutes (600 seconds)
 export const DAILY_REQUEST_LIMIT = 5; // 5 AI requests per day per device
 
 export const RATE_LIMIT_MESSAGE =
